@@ -1,38 +1,25 @@
-[project]
-name = "intentir"
-version = "0.0.1"
-description = "IntentIR: certified semantic lifting, multi-frontend verification, and production lowering"
-requires-python = ">=3.10"
-dependencies = []
-
-[project.optional-dependencies]
-# Heavier deps (numpy for the reference interpreter, http client for the LLM
-# provider) are opt-in so the core model stays import-light.
-verify = ["numpy", "jsonschema>=3.2"]
-lift-agent = [
-    "jinja2>=3.1",
-    # Exact versions below are exercised by the local CPA /responses packet test.
-    "litellm==1.93.0",
-    "openai==2.47.0",
-    "pydantic>=2",
-    "PyYAML>=6",
-    "tenacity>=9",
-]
-
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
+[project]
+name = "intentlift"
+version = "0.0.0"
+description = "Growing CUDA to IntentDSL compiler with independent execution validation"
+requires-python = ">=3.10"
+dependencies = ["openai>=2", "jsonschema>=4", "numpy", "ml-dtypes", "torch", "cuda-tile==1.6.0", "cuda-bindings"]
+
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]
+miniswe = ["mini-swe-agent>=2.4,<3"]
+all-agents = ["mcp>=2.3,<3", "mini-swe-agent>=2.4,<3"]
+
+[project.scripts]
+intentlift = "intentlift.cli:main"
+intentlift-agent-mcp = "intentlift.agents.mcp_bridge:main"
+
 [tool.setuptools.packages.find]
-where = ["python"]
+where = ["src"]
 
 [tool.setuptools.package-data]
-minisweagent = [
-    "py.typed",
-    "LICENSE.md",
-    "UPSTREAM.md",
-    "config/*.yaml",
-    "config/**/*.yaml",
-    "config/*.md",
-    "config/*.json",
-]
+intentlift = ["extensions/pipeline.json", "extensions/frontend_*.json", "knowledge/*.md", "validation/*.json"]

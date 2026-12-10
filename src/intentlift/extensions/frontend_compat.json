@@ -1,0 +1,4 @@
+[
+  {"name": "__ldcs", "result": "float", "parameters": ["const float *"]},
+  {"name": "__stcs", "result": "void", "parameters": ["float *", "float"]}
+]

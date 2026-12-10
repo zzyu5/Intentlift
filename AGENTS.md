@@ -1,49 +1,52 @@
-# Repository execution constraint
+# Intentlift 开发与执行规则
 
-- `python/tests` was removed from the tracked active tree; its historical contents
-  are retained only in the ignored workspace archive at
-  `local/archive/legacy-trees/scrc-legacy-docs-tests.tgz` when local archival
-  assets are present.
-- Do not add, regenerate, or restore test files or test directories in the active tree.
-- Do not replace real SCRC closure work with mocked unit, regression, smoke, or protocol tests.
-- Validate changes through the real Kernel closure workflow and its actual Gate/closure artifacts.
-- The archived test suite is historical material only; it is not part of the active workflow.
+## 固定目标
+- 唯一前端是 CUDA；未经用户明确指令不得新增其他前端。输出是 IntentDSL 源代码。
+- 本项目独立实现和运行编译器。CompilerInfra-lift 是独立基础设施参考，不建立代码依赖、导入或调用关系。
+- 查阅 IntentDSL 的算子定义、作者语义和后端实现时，以 `~/mojo/Intent` 的源码为准，仅作只读参考。
+- `~/compilerinfra` 和 `~/Intent` 永远只读。不得修改、链接或运行时导入其中代码。
+- 旧代码和文档已经按用户要求删除，不恢复，不建立备份或归档。
 
-# Final-task-only development
+## 成长性编译器
+- 所有真实 Kernel 走正常入口，先编译，再执行内置检验。编译和检验均通过时直接返回结果，`agent_invoked=false`。
+- 只有正常流程报告编译器可修复的失败才启动 Agent，默认通过 API。这些失败包括编译器能力缺失、扩展无效、生成程序无效和生成 DSL 超差。
+- 日常的编译器能力扩充和功能修复由运行中的编译器 Agent 完成。开发者准备真实 CUDA Kernel，通过 `intentlift run` 复现问题并检查结果。Agent 按停止规则退出时，记录并报告阻塞原因，避免以手工修改编译器作为兜底。
+- Agent 负责分析缺失能力、规划结构扩充、修改编译器代码、说明语义适用范围，并根据编译和验证结果迭代。匹配、转换及 IntentDSL 生成由编译器完成。
+- 只补可组合的通用编译能力，禁止为任何 Kernel 增加专用编译路径。以操作、类型、访存、控制流及适用条件划分组件，在正常管线组合。禁止按 Kernel 名称、路径、摘要、个例输出或整段算子形态分派到专用生成模板。
+- 以当前真实 Kernel 暴露的语义缺口为修改和验证范围。默认不逐个分析或重跑历史 Kernel，后续实际运行发现问题时再修复。
+- 验证通过后长期保留通用扩充。由 Kernel 专用路径或固定整段算子模板生成的结果，即使数值验证通过，也记为未通过。
+- 宿主锁定正式扩展的基线与读取，核对实际通过内置检验的候选摘要后整目录原子提交。并行会话的基线发生变化时停止并报告。
+- 固定编译机制位于 src/intentlift/core/；全部 Agent 宿主、调用适配和 MCP 接口集中在 src/intentlift/agents/。两者均受保护，运行中的 Agent 不得修改。
+- 运行中的 Agent 只可修改 src/intentlift/extensions/。改动规模由所缺的通用能力决定，允许跨多个组件重构或替换实现。通过固定注册机制可调整内部表示、阶段、管线连接、分析、转换和代码发射。固定前端管理 Clang 调用、原始输入核验、源码定义的同次解析绑定及输出接口。Agent 可在 `frontend_ast.json` 扩充 AST 声明种类、成员引用收集、原文保留及由 Clang 诊断触发的警告重试规则，在 `frontend_compat.json` 增减符合类型语法的 CUDA 内建声明。框架、权限、知识库、验证器及管理接口由宿主保护。
+- 运行中的 Agent 永远不得修改 lift-bench 内任何代码或内容，也不得修改 CompilerInfra-lift。
+- 受保护先验知识位于 src/intentlift/knowledge/；所有调用方式必须读取同一份知识并使用同一受控工具和停止规则，不能各自建立旁路修改或验证流程。
+- 每次启动 Agent 都从当前正式编译器开启独立会话。上下文限于当前输入、正式编译器源码、现行知识库和规则，以及本次会话的编译和验证诊断。失败候选、历史会话、旧反馈和运行产物不得带入下一次调用。
+- 当前输入的依赖头文件按 Clang 实际包含的结果提供分页只读访问。依赖工具只暴露当前源码或合同声明的包含范围和 CUDA SDK 内的真实头文件，Agent 仍通过宿主工具写入候选编译扩展。
+- 调用方式包含 Responses API、Chat Completions、Codex CLI、MiniSWE、MCP、Claude Code 和 Gemini CLI。后端显式选择，不能在失败后自动换通道或降级。
+- CLI 在只读隔离进程中运行，仅私人临时配置目录可写；通过本地 MCP 连接宿主工具，不能直接修改候选、正式扩展或 Bench。不得向模型或报告暴露认证数据。
+- 模型与认证按各后端原生设置读取；Claude/Gemini 不继承 OpenAI 的模型名或凭据。缺少认证时明确报配置错误，不把接口接入和真实模型验证混为一谈。
 
-- Do not create, bump, rename, synchronize, or discuss `vN`-style versions for
-  internal implementations, Agent backends, prompts, tools, protocols, observer
-  profiles, or intermediate specifications. Existing compatibility tags may stay
-  only where current parsers require them; ordinary changes must not introduce a
-  new tag or turn version bookkeeping into work.
-- Do not create a new Markdown design/status/changelog document after each code
-  change. Do not append per-commit or per-version implementation diaries to the
-  active task.
-- Maintain one active final task as the sole execution record. It should contain
-  only the current contract, unresolved blockers, next actions, and authoritative
-  real-Kernel closure evidence. Replace stale current-state text instead of
-  accumulating historical narratives; archive genuinely superseded material.
-- Measure progress only by real Gate1 closure, all three Gate2 comparisons,
-  closed-Kernel count, and the final task's deliverables. TypeCheck is only a
-  mechanical prerequisite/diagnostic and must never be reported as progress.
-  Likewise, a new protocol label, document, receipt format, mock check, tool
-  call, or implementation milestone is not progress.
+## 内置检验与停止
+- Intentlift 独立完成输入合同读取与运行时检验。正常运行和候选验收均无需安装或检出 lift-bench。lift-bench 通过公开入口驱动外部回归。
+- 两个工具通过 `--contract` 读取同一份 CUDA 输入合同。合同明确参数、启动配置、独立输入与参考数据。目录登记用于批量选择用例。
+- src/intentlift/validation/ 由宿主保护，负责输入、执行、参考及阈值。原始 CUDA 和输出 DSL 分别在同一组合法条件下执行，并与同一份独立高精度参考比较，两侧都达标才通过。Agent 提交一组实际变更后，宿主自动重新编译原 Kernel 并检验当次生成的 DSL。
+- 开发者可以扩充独立执行器支持的合法 DSL。执行器按各输出的逻辑域核对访问范围、写入归属和覆盖；同一 Kernel 的各输出可以使用不同的并行范围。
+- 按 ABI 保留存储类型、显式转换及算子规定的数值语义。浮点按预设容差判定；整数、索引等明确要求精确的结果逐元素精确比较。NaN 位置和无穷符号须符合参考，正负零按数值相等。性能不参与通过判定。
+- DSL 超差交给 Agent 修改、重新编译和验证。原始 CUDA 超差或独立参考缺失时停止并报告。新 DSL 编译失败同样需要定位生成问题。
+- 编译器发射与内置执行器共用受保护的输出形式接口。生成的 DSL 违反已知可修复输出形式时，带阶段和具体诊断交回 Agent 修改编译器。
+- Intentlift 与 lift-bench 按 IntentDSL 的正式定义同步独立验证实现，不导入或调用 DSL 项目代码。开发者同步两边 `math_ops.py` 的逐元素数学调用声明及目标绑定，再用真实 Kernel 核对两边的执行。变更执行能力无需修改 Agent 宿主。
+- 工具链、设备、内置检验器、API 故障停止并报告；编译器 Agent 不修复这些基础设施。
+- 固定前端识别 CUDA SDK 候选重载诊断，并核对原始 CUDA 能用 nvcc 生成 cubin 后，将仅发生在 Clang 的内建重载缺口作为可修复失败。重试时由固定前端生成临时声明，只应用与诊断内建及实参类型对应的规则。候选仍须从原始 CUDA 编译并完成数值检验。
+- 先尝试现有 DSL 能力的等价组合；有明确表达障碍才报告 DSL 障碍。执行器子集不支持不等于 DSL 无法表达。
+- 无固定迭代次数上限。成功、故障、越界、明确表达障碍时结束或停止。实质相同状态、相同失败且没有有依据的新下一步属于无进展；仅验证失败不构成无进展。
 
-# Responses API relay integration
-
-When calling the new-api relay for Codex-backed models, follow these rules to avoid SSE errors like "stream closed before response.completed":
-
-## Calling code
-
-- Always set `stream: true`. Codex-family models on this relay only accept Responses API in streaming mode; non-streaming requests return 400.
-- Stateless requests only. Never use `previous_response_id` or `store: true`. The relay is a stateless forwarder and rejects stateful chaining with 400.
-- Re-send the full conversation history in every request. Each `input` array must contain the complete sequence of items (user messages, assistant messages, tool calls, tool results) from the start of the turn.
-- Use correct content types per role: `user` messages must use `input_text`; `assistant` messages must use `output_text`. Mixing these up causes 400 errors.
-- Implement client-side retry with exponential backoff. The relay intermittently closes streams before emitting the terminal `response.completed` frame. Tolerate premature close: if you received the final output text, treat the request as successful even without the completion event.
-
-## MCP tool integration
-
-- The MCP protocol logic itself does not change. MCP servers communicate with your agent over stdio/SSE locally, independent of the relay.
-- For tool round-trips through the model: each request that continues a conversation must include both the `function_call` item (the model's tool invocation) and the `function_call_output` item (your tool's result) in the `input` array.
-- Do not rely on the server remembering previous tool calls. Re-send the full history of function calls and outputs every time.
-- This is the same stateless principle as above, applied to tool interactions.
+## 保留的开发约束
+- 不新增、恢复 tests/ 或任何测试目录，不用 mock、synthetic、smoke、canary 替代真实 Kernel 验证。
+- 不运行无关全量验证。复核已有 Kernel 时必须使用修改后的编译器重新生成 DSL。
+- 不引入或维护内部 vN 式实现、协议、提示词、工具或文档版本编号。
+- 只维护 PROGRESS.md 一份进度记录，按领域就地更新。每个领域只保留最新状态、有效验证结果及未解决事项，覆盖已过时的结果，保留其他领域仍有效的结论。只有出现新领域才新增章节。
+- 进度仅以真实 CUDA–DSL 多条件验证和最终交付衡量；静态检查、接口、文档、工具调用不算闭合。
+- 凭据留在运行环境。Kernel 输入随 Bench 发布。编译、候选、数值、缓存和构建产物只在临时目录使用，完整运行结束后删除，不保留 lift-runs 或同类历史运行目录；DSL 成品仅在用户显式指定输出位置时保留，否则返回给调用者。
+- 代码、文档和公开报告使用通用示例，不记录用户个人信息、本机账户路径、密钥或私有连接配置。
+- PROGRESS.md 只记录安全的条件、结果和结论，不复制原始 Source、生成程序、API 载荷或凭据，不链接已清理的临时文件。
+- 必要测试、构建和真实验证直接执行，无需再次询问用户；不把静态检查计作正确性通过。

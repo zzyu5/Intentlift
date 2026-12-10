@@ -1,0 +1,18 @@
+{
+  "ecf33c4c3913f89ee154309bbeddb11651470b616b8af48c8a6f0f87a27152e6": {
+    "dynamic_shared_bytes": 2112,
+    "basis": "1056 staged binary16 entries"
+  },
+  "5544ae6c0377a9623ff0ff171ec81e9e98a781e0655fbce3a4d228342a402e2b": {
+    "dynamic_shared_bytes": 24576,
+    "basis": "three disjoint 64 by 64 binary16 staging tiles"
+  },
+  "0b26b42227d4059822188fc966edcae356f66e2812cf49dfe7f611bcc2a2a6e2": {
+    "dynamic_shared_bytes": 256,
+    "basis": "64 float32 entries per scan block"
+  },
+  "cd5cd2e5262dc31140f6bae6d084983b17f650b313f86459e9ceaf3a2b174dab": {
+    "dynamic_shared_bytes": 1536,
+    "basis": "256 binary16 data entries followed by 512 binary16 filter entries"
+  }
+}

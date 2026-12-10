@@ -1,0 +1,1 @@
+{"function_kinds":["FunctionDecl","CXXMethodDecl","CXXConversionDecl"],"record_kinds":["RecordDecl","CXXRecordDecl"],"member_references":[{"node_kind":"MemberExpr","field":"referencedMemberDecl","scan":true}],"source_text_kinds":["GCCAsmStmt"],"retry_warnings":["address-of-temporary"]}
